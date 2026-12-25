@@ -1,0 +1,15 @@
+#!/bin/zsh
+# Run ./build first.  ./check PART exits with status 0 only if the part passes.
+#   pa     Assumptions.v: each Print Assumptions must print "Closed under the global context"
+#   text   no Admitted, admit, Axiom, Parameter or classical library in any source
+#   chk    rocqchk on every module
+cd "${0:A:h}"
+case $1 in
+  pa) want=$(grep -c '^Print Assumptions' Assumptions.v)
+      got=$(rocq compile -q -Q . M3 Assumptions.v | grep -c 'Closed under the global context')
+      echo "$got of $want closed"; (( got == want )) ;;
+  text) if grep -nE '\b(Admitted|admit|Axiom|Parameter|Conjecture|Classical[A-Za-z_]*)\b' *.v; then exit 1; else echo "none"; fi ;;
+  chk) args=(); for m in $(grep -E '\.v$' _CoqProject); do args+=(-norec M3.${m%.v}); done
+      out=$(rocqchk -Q . M3 "${args[@]}" 2>&1); rc=$?; echo "rocqchk: $(print -r -- $out | tail -1)"; exit $rc ;;
+  *) echo "usage: ./check pa|text|chk"; exit 2 ;;
+esac
